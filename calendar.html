@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Calendar</title>
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #000;
+  color: #fff;
+  font-family: -apple-system, sans-serif;
+  text-align: center;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 12px;
+}
+#month {
+  font-size: 7vw;
+  color: #aaa;
+}
+#day {
+  font-size: 34vw;
+  font-weight: 600;
+  line-height: 1.2;
+}
+#weekday {
+  font-size: 6vw;
+  margin-bottom: 25px;
+}
+#calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-top: 1px solid #444;
+  padding-top: 12px;
+}
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 12vw;
+  font-size: 5.5vw;
+}
+.sun {
+  color: #ff5555;
+}
+.sat {
+  color: #5599ff;
+}
+.today {
+  background: #c62828;
+  color: white;
+  border-radius: 50%;
+}
+</style>
+</head>
+<body>
+
+<div id="month"></div>
+<div id="day"></div>
+<div id="weekday"></div>
+<div id="calendar"></div>
+
+<script>
+function update() {
+  var now = new Date();
+  var y = now.getFullYear();
+  var m = now.getMonth();
+  var d = now.getDate();
+  var w = now.getDay();
+
+  var jp = ["日","月","火","水","木","金","土"];
+  var en = ["SUNDAY","MONDAY","TUESDAY",
+    "WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"];
+
+  document.getElementById("month").textContent =
+    y + "年" + (m + 1) + "月";
+
+  document.getElementById("day").textContent = d;
+
+  document.getElementById("weekday").textContent =
+    en[w] + " / " + jp[w] + "曜日";
+
+  var html = "";
+
+  function cell(value, col, today) {
+    var cls = "cell";
+    if (col === 0) cls += " sun";
+    if (col === 6) cls += " sat";
+    if (today) cls += " today";
+    return '<div class="' + cls + '">' +
+      value + '</div>';
+  }
+
+  for (var i = 0; i < 7; i++) {
+    html += cell(jp[i], i, false);
+  }
+
+  var first = new Date(y, m, 1).getDay();
+  var last = new Date(y, m + 1, 0).getDate();
+
+  for (var i = 0; i < first; i++) {
+    html += cell("", i, false);
+  }
+
+  for (var i = 1; i <= last; i++) {
+    html += cell(i, (first + i - 1) % 7, i === d);
+  }
+
+  document.getElementById("calendar").innerHTML = html;
+}
+
+update();
+setInterval(update, 10000);
+document.addEventListener("visibilitychange", update);
+</script>
+
+</body>
+</html>
