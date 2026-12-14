@@ -3,21 +3,19 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<title>Calendar</title>
+<title>Family Calendar</title>
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 body {
   margin: 0;
   background: #000;
   color: #fff;
   font-family: -apple-system, sans-serif;
   text-align: center;
-  height: 100vh;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -28,37 +26,66 @@ body {
   color: #aaa;
 }
 #day {
-  font-size: 34vw;
+  font-size: 30vw;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.1;
 }
 #weekday {
-  font-size: 6vw;
-  margin-bottom: 25px;
+  font-size: 5.5vw;
+  margin-bottom: 10px;
+}
+#message {
+  color: #e9c477;
+  font-size: 5vw;
+  margin-bottom: 10px;
 }
 #calendar {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   border-top: 1px solid #444;
-  padding-top: 12px;
+  padding-top: 8px;
 }
 .cell {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 12vw;
-  font-size: 5.5vw;
+  height: 10vw;
+  font-size: 5vw;
 }
-.sun {
-  color: #ff5555;
-}
-.sat {
-  color: #5599ff;
-}
+.sun { color: #ff5555; }
+.sat { color: #5599ff; }
 .today {
-  background: #c62828;
+  background: #b52222;
   color: white;
   border-radius: 50%;
+}
+.event {
+  color: #e9c477;
+}
+.event:after {
+  content: "";
+  position: absolute;
+  bottom: 1px;
+  width: 5px;
+  height: 5px;
+  background: #e9c477;
+  border-radius: 50%;
+}
+.today.event { color: white; }
+#events {
+  border-top: 1px solid #444;
+  margin-top: 12px;
+  padding-top: 10px;
+  color: #e9c477;
+  font-size: 4.5vw;
+  line-height: 1.8;
+}
+#settings {
+  margin-top: 12px;
+  color: #555;
+  font-size: 12px;
+  cursor: pointer;
 }
 </style>
 </head>
@@ -67,9 +94,61 @@ body {
 <div id="month"></div>
 <div id="day"></div>
 <div id="weekday"></div>
+<div id="message"></div>
 <div id="calendar"></div>
+<div id="events"></div>
+<div id="settings" onclick="setup()">記念日設定</div>
 
 <script>
+var records = [];
+
+try {
+  records = JSON.parse(
+    localStorage.getItem("familyEvents") || "[]"
+  );
+} catch(e) {}
+
+function setup() {
+  var old = records.map(function(r) {
+    return r.join(",");
+  }).join(";");
+
+  var value = prompt("記念日データを貼り付けてください", old);
+
+  if (value === null) return;
+
+  var next = value.split(";").map(function(s) {
+    return s.trim().split(",");
+  }).filter(function(r) {
+    return r.length === 5;
+  });
+
+  records = next;
+
+  try {
+    localStorage.setItem(
+      "familyEvents",
+      JSON.stringify(records)
+    );
+  } catch(e) {
+    alert("端末に保存できませんでした");
+  }
+
+  update();
+}
+
+function label(r, y) {
+  var age = y - Number(r[2]);
+
+  if (r[4] === "marriage") {
+    return r[3] + " " + age + "周年";
+  }
+  if (r[4] === "memorial") {
+    return r[3] + " 生誕" + age + "年";
+  }
+  return r[3] + " " + age + "歳の誕生日";
+}
+
 function update() {
   var now = new Date();
   var y = now.getFullYear();
@@ -82,45 +161,77 @@ function update() {
     "WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"];
 
   document.getElementById("month").textContent =
-    y + "年" + (m + 1) + "月";
+    y + "年 " + (m+1) + "月";
 
   document.getElementById("day").textContent = d;
 
   document.getElementById("weekday").textContent =
     en[w] + " / " + jp[w] + "曜日";
 
+  var monthly = records.filter(function(r) {
+    return Number(r[0]) === m+1;
+  }).sort(function(a,b) {
+    return Number(a[1])-Number(b[1]);
+  });
+
+  var today = monthly.filter(function(r) {
+    return Number(r[1]) === d;
+  });
+
+  document.getElementById("message").textContent =
+    today.map(function(r) {
+      return label(r,y);
+    }).join(" / ");
+
   var html = "";
 
-  function cell(value, col, today) {
+  function cell(value,col,isToday,isEvent) {
     var cls = "cell";
     if (col === 0) cls += " sun";
     if (col === 6) cls += " sat";
-    if (today) cls += " today";
+    if (isToday) cls += " today";
+    if (isEvent) cls += " event";
     return '<div class="' + cls + '">' +
       value + '</div>';
   }
 
-  for (var i = 0; i < 7; i++) {
-    html += cell(jp[i], i, false);
+  for (var i=0;i<7;i++) {
+    html += cell(jp[i],i,false,false);
   }
 
-  var first = new Date(y, m, 1).getDay();
-  var last = new Date(y, m + 1, 0).getDate();
+  var first = new Date(y,m,1).getDay();
+  var last = new Date(y,m+1,0).getDate();
 
-  for (var i = 0; i < first; i++) {
-    html += cell("", i, false);
+  for (var i=0;i<first;i++) {
+    html += cell("",i,false,false);
   }
 
-  for (var i = 1; i <= last; i++) {
-    html += cell(i, (first + i - 1) % 7, i === d);
+  for (var i=1;i<=last;i++) {
+    var hasEvent = monthly.some(function(r) {
+      return Number(r[1]) === i;
+    });
+
+    html += cell(
+      i,(first+i-1)%7,i===d,hasEvent
+    );
   }
 
   document.getElementById("calendar").innerHTML = html;
+
+  document.getElementById("events").textContent =
+    "";
+
+  monthly.forEach(function(r) {
+    var line = document.createElement("div");
+    line.textContent =
+      r[0] + "/" + r[1] + "  " + label(r,y);
+    document.getElementById("events").appendChild(line);
+  });
 }
 
 update();
-setInterval(update, 10000);
-document.addEventListener("visibilitychange", update);
+setInterval(update,10000);
+document.addEventListener("visibilitychange",update);
 </script>
 
 </body>
