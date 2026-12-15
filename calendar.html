@@ -52,20 +52,6 @@ body {
   font-size: 4.5vw;
   line-height: 1.7;
 }
-button {
-  background: #222;
-  color: #ddd;
-  border: 1px solid #666;
-  border-radius: 8px;
-  padding: 10px 20px;
-  font-size: 15px;
-  margin-top: 12px;
-}
-textarea {
-  width: 100%;
-  height: 180px;
-  font-size: 16px;
-}
 </style>
 </head>
 <body>
@@ -75,49 +61,19 @@ textarea {
 <div id="message"></div>
 <div id="calendar"></div>
 <div id="events"></div>
-<button onclick="setup()">記念日設定</button>
-
-<div id="editor" style="display:none">
-<p>記念日データを貼り付けてください</p>
-<textarea id="data"></textarea>
-<button onclick="save()">保存する</button>
-</div>
 
 <script>
-var records = [];
-try {
-  records = JSON.parse(
-    localStorage.getItem("familyEvents") || "[]"
-  );
-} catch(e) {}
-
-function setup() {
-  document.getElementById("editor").style.display = "block";
-  document.getElementById("data").value =
-    records.map(function(r) {
-      return r.join(",");
-    }).join(";");
-}
-
-function save() {
-  var value = document.getElementById("data").value;
-  var next = value.split(";").map(function(s) {
-    return s.trim().split(",");
-  }).filter(function(r) {
-    return r.length === 5;
-  });
-
-  try {
-    localStorage.setItem("familyEvents", JSON.stringify(next));
-  } catch(e) {
-    alert("保存できませんでした");
-    return;
-  }
-
-  records = next;
-  document.getElementById("editor").style.display = "none";
-  update();
-}
+var records = [
+  [3,3,2011,"入籍記念日","marriage"],
+  [3,13,1949,"母","birthday"],
+  [8,19,2013,"優依花","birthday"],
+  [8,28,2012,"信一朗","birthday"],
+  [10,19,2020,"柊太朗","birthday"],
+  [10,30,2010,"結婚式記念日","marriage"],
+  [11,26,1981,"裕子","birthday"],
+  [12,1,1941,"父","memorial"],
+  [12,11,1981,"哲也","birthday"]
+];
 
 function label(r,y) {
   var age = y - Number(r[2]);
@@ -134,13 +90,16 @@ function update() {
   var m = now.getMonth();
   var d = now.getDate();
   var w = now.getDay();
+
   var jp = ["日","月","火","水","木","金","土"];
   var en = ["SUNDAY","MONDAY","TUESDAY",
     "WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"];
 
   document.getElementById("month").textContent =
     y + "年 " + (m+1) + "月";
+
   document.getElementById("day").textContent = d;
+
   document.getElementById("weekday").textContent =
     en[w] + " / " + jp[w] + "曜日";
 
