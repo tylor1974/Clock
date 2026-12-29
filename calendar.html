@@ -116,6 +116,8 @@ body {
   font-feature-settings: "tnum";
   white-space: nowrap; letter-spacing: -0.055em;
 }
+/* Ver.4.1: clock position only; keep clearance on crowded months. */
+#clock { position: relative; top: clamp(calc(-40 * var(--u)), calc(104 * var(--u) - 100%), 0px); }
 #clock .pair { display: inline-block; width: 1.26em; text-align: center; }
 #colon { display: inline-block; width: 0.30em; text-align: center; letter-spacing: 0; }
 #colon.off { visibility: hidden; }
@@ -211,7 +213,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--gold); out
 (function () {
   "use strict";
 
-  // まるちゃんカレンダー Ver.4 / Ver.3のデータと意匠を継承
+  // まるちゃんカレンダー Ver.4.1 / Ver.3のデータと意匠を継承
   var MIN_YEAR = 1981;
   var MAX_YEAR = 2086;
   var MIN_MONTH = MIN_YEAR * 12;
